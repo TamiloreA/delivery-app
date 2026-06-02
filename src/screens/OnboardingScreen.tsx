@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, FlatList, Dimensions, SafeAreaView } from 'react-native';
+import { View, Text, Image, TouchableOpacity, FlatList, Dimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Feather } from '@expo/vector-icons';
 
