@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, Animated } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 const NAV_ITEMS = [
@@ -16,6 +16,35 @@ interface BottomNavigationProps {
 }
 
 export default function BottomNavigation({ activeTab, onTabChange }: BottomNavigationProps) {
+  const animatedValues = useRef(
+    NAV_ITEMS.reduce((acc, item) => {
+      acc[item.id] = {
+        scale: new Animated.Value(item.id === activeTab ? 1 : 0),
+        opacity: new Animated.Value(item.id === activeTab ? 1 : 0),
+      };
+      return acc;
+    }, {} as Record<string, { scale: Animated.Value; opacity: Animated.Value }>)
+  ).current;
+
+  useEffect(() => {
+    NAV_ITEMS.forEach((item) => {
+      const isActive = item.id === activeTab;
+      Animated.parallel([
+        Animated.spring(animatedValues[item.id].scale, {
+          toValue: isActive ? 1 : 0,
+          useNativeDriver: true,
+          friction: 8,
+          tension: 60,
+        }),
+        Animated.timing(animatedValues[item.id].opacity, {
+          toValue: isActive ? 1 : 0,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  }, [activeTab]);
+
   return (
     <View style={styles.container}>
       {NAV_ITEMS.map((item) => {
@@ -24,20 +53,46 @@ export default function BottomNavigation({ activeTab, onTabChange }: BottomNavig
         return (
           <TouchableOpacity
             key={item.id}
-            style={[styles.navItem, isActive && styles.navItemActive]}
+            activeOpacity={0.8}
             onPress={() => onTabChange(item.id)}
-            activeOpacity={0.7}
+            style={styles.itemContainer}
           >
-            <View style={[styles.iconWrapper, !isActive && styles.iconWrapperInactive]}>
-              <Feather
-                name={item.icon as any}
-                size={20}
-                color={isActive ? '#1A1A1A' : '#FFFFFF'}
-              />
+            <View style={styles.itemInner}>
+              {/* Inactive icon (always rendered, fades out when active) */}
+              <Animated.View
+                style={[
+                  styles.iconWrapper,
+                  {
+                    opacity: isActive ? 0 : 1,
+                    transform: [{ scale: isActive ? 0.8 : 1 }],
+                  },
+                ]}
+              >
+                <Feather
+                  name={item.icon as any}
+                  size={22}
+                  color="#9CA3AF"
+                />
+              </Animated.View>
+
+              {/* Active pill */}
+              <Animated.View
+                style={[
+                  styles.activePill,
+                  {
+                    opacity: animatedValues[item.id].opacity,
+                    transform: [{ scale: animatedValues[item.id].scale }],
+                  },
+                ]}
+              >
+                <Feather
+                  name={item.icon as any}
+                  size={20}
+                  color="#1A1A1A"
+                />
+                <Text style={styles.label}>{item.label}</Text>
+              </Animated.View>
             </View>
-            {isActive && (
-              <Text style={styles.label}>{item.label}</Text>
-            )}
           </TouchableOpacity>
         );
       })}
@@ -48,48 +103,55 @@ export default function BottomNavigation({ activeTab, onTabChange }: BottomNavig
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 40 : 20,
-    left: 24,
-    right: 24,
-    height: 72,
+    bottom: Platform.OS === 'ios' ? 30 : 20,
+    left: 10,
+    right: 10,
+    height: 62,
     backgroundColor: '#0A0A0A',
     borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-    gap: 6,
+    justifyContent: 'space-evenly',
+    paddingHorizontal: 6,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
     elevation: 10,
   },
-  navItem: {
-    flexDirection: 'row',
+  itemContainer: {
+    width: 64,
+    height: 48,
     alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 6,
-    borderRadius: 999,
+    justifyContent: 'center',
   },
-  navItemActive: {
-    backgroundColor: '#FFFFFF',
-    paddingRight: 16,
+  itemInner: {
+    width: 64,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   iconWrapper: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    position: 'absolute',
+    width: 44,
+    height: 44,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  iconWrapperInactive: {
-    backgroundColor: '#252525',
+  activePill: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 44,
+    paddingHorizontal: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    gap: 8,
   },
   label: {
-    marginLeft: 6,
-    fontWeight: '600',
-    fontSize: 14,
+    fontWeight: '700',
+    fontSize: 13,
     color: '#1A1A1A',
   },
 });
