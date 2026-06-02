@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import './global.css'; // NativeWind v4 requirement
+import './global.css';
+import { useState } from 'react';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import SignInScreen from './src/screens/SignInScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
